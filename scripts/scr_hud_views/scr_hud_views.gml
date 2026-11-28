@@ -217,14 +217,23 @@ function hud_draw_mini_bars(_lay, _cur_y) {
     var _alpha = clamp((min_progress - 0.25) / 0.75, 0, 1);
 
     var _cx    = _lay.px + (_lay.pw * 0.5);
-    var _bar_w = clamp(_lay.pw * 0.19, 135, 220);
+    var _bar_w = clamp(_lay.pw * 0.17, 125, 200);
     var _bar_h = 18;
     var _gap   = 42;
     var _by    = _cur_y - _bar_h - 3;
 
     draw_set_alpha(_alpha);
-    ui_draw_bar(_cx - _gap - _bar_w, _by, _bar_w, _bar_h, _p.life, _p.life_max, c_red,  c_maroon, "HP: " + string(_p.life) + "/" + string(_p.life_max));
-    ui_draw_bar(_cx + _gap,          _by, _bar_w, _bar_h, _p.mp,   _p.mp_max,   c_blue, c_navy,   "MP: " + string(_p.mp)   + "/" + string(_p.mp_max));
+
+    // Vida a esquerda da seta
+    var _hp_bx = _cx - _gap - _bar_w - 26;
+    var _bw_hp = ui_draw_stat_badge(_hp_bx, _by, _bar_h, STAT_ICON.HP);
+    ui_draw_bar(_hp_bx + _bw_hp + 4, _by, _bar_w, _bar_h, _p.life, _p.life_max, c_red, c_maroon, "Vida: " + string(_p.life) + "/" + string(_p.life_max));
+
+    // Mana a direita da seta
+    var _mp_bx = _cx + _gap;
+    var _bw_mp = ui_draw_stat_badge(_mp_bx, _by, _bar_h, STAT_ICON.MP);
+    ui_draw_bar(_mp_bx + _bw_mp + 4, _by, _bar_w, _bar_h, _p.mp, _p.mp_max, c_blue, c_navy, "Mana: " + string(_p.mp) + "/" + string(_p.mp_max));
+
     draw_set_alpha(1.0);
 }
 
@@ -269,45 +278,66 @@ function hud_draw_explore(_px, _py, _pw, _ph) {
     var _ih  = _ph - (_pad * 2);
     var _uw  = _pw - (_pad * 2) - (_gap * 3); // Largura util dividida em 4 cartoes
 
-    var _w1 = _uw * 0.33; // Personagem + Barras
-    var _w2 = _uw * 0.14; // Atributos
-    var _w3 = _uw * 0.26; // Skills
-    var _w4 = _uw * 0.27; // Equipamentos + Inventario
+    var _w1 = _uw * 0.32; // Personagem + Barras
+    var _w2 = _uw * 0.17; // Atributos com badges
+    var _w3 = _uw * 0.25; // Skills
+    var _w4 = _uw * 0.26; // Equipamentos + Inventario
 
     var _x1 = _px + _pad;
     var _x2 = _x1 + _w1 + _gap;
     var _x3 = _x2 + _w2 + _gap;
     var _x4 = _x3 + _w3 + _gap;
 
-    // --- CARTAO 1: PERSONAGEM E BARRAS ---
+    // --- CARTAO 1: PERSONAGEM E BARRAS COM BADGES ---
     ui_draw_card(_x1, _iy, _x1 + _w1, _iy + _ih);
+
     var _port = clamp(_ih - 24, 58, 92);
+    var _brd  = make_color_rgb(175, 145, 95);
     draw_sprite_stretched(_p.portrait, 0, _x1 + 10, _iy + 12, _port, _port);
-    draw_rectangle_color(_x1 + 10, _iy + 12, _x1 + 10 + _port, _iy + 12 + _port, make_color_rgb(175, 145, 95), make_color_rgb(175, 145, 95), make_color_rgb(175, 145, 95), make_color_rgb(175, 145, 95), true);
+    draw_rectangle_color(_x1 + 10, _iy + 12, _x1 + 10 + _port, _iy + 12 + _port, _brd, _brd, _brd, _brd, true);
 
     var _tx = _x1 + 18 + _port;
-    var _bw = (_x1 + _w1 - 10) - _tx;
     draw_text_color(_tx, _iy + 10, _p.name + " (" + _p.class_name + ")", c_white, c_white, c_white, c_white, 1);
     draw_text_color(_tx, _iy + 28, "Lvl " + string(_p.level), c_yellow, c_yellow, c_yellow, c_yellow, 1);
 
     var _m_col = _p.is_mantra ? c_aqua : c_gray;
     draw_text_color(_tx + 54, _iy + 28, _p.is_mantra ? "[MANTRA]" : "[SEM MANTRA]", _m_col, _m_col, _m_col, _m_col, 1);
 
-    var _by = _iy + 48, _bh = 17;
-    ui_draw_bar(_tx, _by,            _bw, _bh, _p.life, _p.life_max, c_red,  c_maroon, "HP: "  + string(_p.life) + "/" + string(_p.life_max));
-    ui_draw_bar(_tx, _by + _bh + 5,  _bw, _bh, _p.mp,   _p.mp_max,   c_blue, c_navy,   "MP: "  + string(_p.mp)   + "/" + string(_p.mp_max));
-    ui_draw_bar(_tx, _by + (_bh + 5) * 2, _bw, _bh, _p.xp, _p.xp_next, c_lime, c_green, "EXP: " + string(_p.xp) + "/" + string(_p.xp_next));
+    var _by   = _iy + 48, _bh = 17;
+    var _bg_w = ui_draw_stat_badge(_tx, _by,            _bh, STAT_ICON.HP);
+    ui_draw_stat_badge(_tx, _by + _bh + 5,       _bh, STAT_ICON.MP);
+    ui_draw_stat_badge(_tx, _by + (_bh + 5) * 2, _bh, STAT_ICON.XP);
 
-    // --- CARTAO 2: ATRIBUTOS ---
+    var _bx    = _tx + _bg_w + 5;
+    var _bar_w = (_x1 + _w1 - 10) - _bx;
+    ui_draw_bar(_bx, _by,                 _bar_w, _bh, _p.life, _p.life_max, c_red,  c_maroon, "Vida: " + string(_p.life) + "/" + string(_p.life_max));
+    ui_draw_bar(_bx, _by + _bh + 5,       _bar_w, _bh, _p.mp,   _p.mp_max,   c_blue, c_navy,   "Mana: " + string(_p.mp)   + "/" + string(_p.mp_max));
+    ui_draw_bar(_bx, _by + (_bh + 5) * 2, _bar_w, _bh, _p.xp,   _p.xp_next,  c_lime, c_green,  "EXP: "  + string(_p.xp)   + "/" + string(_p.xp_next));
+
+    // --- CARTAO 2: ATRIBUTOS COM BADGE ANTES DO NOME ---
     ui_draw_card(_x2, _iy, _x2 + _w2, _iy + _ih, "STATUS", c_yellow);
-    var _sy = _iy + 28, _sp = max(18, (_ih - 34) / 5);
-    draw_text_color(_x2 + 8, _sy,           "ATK: "  + string(_p.attack),      c_orange, c_orange, c_orange, c_orange, 1);
-    draw_text_color(_x2 + 8, _sy + _sp,     "DEF: "  + string(_p.defense),     c_aqua,   c_aqua,   c_aqua,   c_aqua,   1);
-    draw_text_color(_x2 + 8, _sy + _sp * 2, "MAG: "  + string(_p.magic),       c_fuchsia,c_fuchsia,c_fuchsia,c_fuchsia,1);
-    draw_text_color(_x2 + 8, _sy + _sp * 3, "CRIT: " + string(_p.crit_chance) + "%", c_yellow, c_yellow, c_yellow, c_yellow, 1);
-    draw_text_color(_x2 + 8, _sy + _sp * 4, "DANO: +" + string(_p.crit_rate)  + "%", c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);
+    var _sy = _iy + 28, _sp = max(19, (_ih - 34) / 5);
 
-    // --- CARTAO 3: SKILLS (hover mostra descricao completa) ---
+    var _stat_rows = [
+        { stat: STAT_ICON.ATK,      text: "ATK: "  + string(_p.attack) },
+        { stat: STAT_ICON.DEF,      text: "DEF: "  + string(_p.defense) },
+        { stat: STAT_ICON.MAG,      text: "MAG: "  + string(_p.magic) },
+        { stat: STAT_ICON.CRIT,     text: "CRIT: " + string(_p.crit_chance) + "%" },
+        { stat: STAT_ICON.CRIT_DMG, text: "DANO: +" + string(_p.crit_rate)  + "%" }
+    ];
+
+    for (var i = 0; i < array_length(_stat_rows); i++) {
+        var _row  = _stat_rows[i];
+        var _ry   = _sy + (i * _sp);
+        var _info = ui_get_stat_badge_info(_row.stat);
+        var _bw   = ui_draw_stat_badge(_x2 + 8, _ry, 15, _row.stat);
+
+        draw_set_valign(fa_middle);
+        draw_text_color(_x2 + 8 + _bw + 6, _ry + 7.5, _row.text, _info.col, _info.col, _info.col, _info.col, 1);
+        draw_set_valign(fa_top);
+    }
+
+    // --- CARTAO 3: SKILLS (hover mostra custo, escalonamento e descricao) ---
     ui_draw_card(_x3, _iy, _x3 + _w3, _iy + _ih, "SKILLS (passe o mouse)", c_yellow);
     var _n_sk  = array_length(_p.skills);
     var _sk_y0 = _iy + 28;
@@ -321,23 +351,33 @@ function hud_draw_explore(_px, _py, _pw, _ph) {
 
         var _hov = point_in_rectangle(_mx, _my, _rx1, _ry1, _rx2, _ry2);
         var _bg  = _hov ? make_color_rgb(58, 46, 32) : make_color_rgb(28, 22, 18);
-        var _brd = _hov ? c_yellow : make_color_rgb(95, 76, 54);
+        var _sbr = _hov ? c_yellow : make_color_rgb(95, 76, 54);
 
         draw_rectangle_color(_rx1, _ry1, _rx2, _ry2, _bg, _bg, c_black, c_black, false);
-        draw_rectangle_color(_rx1, _ry1, _rx2, _ry2, _brd, _brd, _brd, _brd, true);
+        draw_rectangle_color(_rx1, _ry1, _rx2, _ry2, _sbr, _sbr, _sbr, _sbr, true);
 
-        // Nome a esquerda, custo de MP a direita
         draw_set_valign(fa_middle);
-        draw_text_color(_rx1 + 6, (_ry1 + _ry2) * 0.5, _sk.name, _hov ? c_yellow : c_white, _hov ? c_yellow : c_white, _hov ? c_yellow : c_white, _hov ? c_yellow : c_white, 1);
+        var _tc = _hov ? c_yellow : c_white;
+        draw_text_color(_rx1 + 6, (_ry1 + _ry2) * 0.5, _sk.name, _tc, _tc, _tc, _tc, 1);
         draw_set_halign(fa_right);
         draw_text_color(_rx2 - 6, (_ry1 + _ry2) * 0.5, string(_sk.mp) + " MP", c_aqua, c_aqua, c_aqua, c_aqua, 1);
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
 
         if (_hov) {
+            var _sk_sub  = "Custo: " + string(_sk.mp) + " MP";
+            var _sk_stat = _sk[$ "stat"] ?? SKILL_STAT.NONE;
+            var _sk_mult = _sk[$ "mult"] ?? 0;
+
+            if (_sk_stat == SKILL_STAT.ATTACK && _sk_mult > 0) {
+                _sk_sub += "  |  " + string_format(_sk_mult, 1, 2) + "x ATK (~" + string(round(_p.attack * _sk_mult)) + ")";
+            } else if (_sk_stat == SKILL_STAT.MAGIC && _sk_mult > 0) {
+                _sk_sub += "  |  " + string_format(_sk_mult, 1, 2) + "x MAG (~" + string(round(_p.magic * _sk_mult)) + ")";
+            }
+
             hover_tooltip = {
                 title: _sk.name,
-                sub: hud_get_skill_subtitle(_sk, _p),
+                sub:   _sk_sub,
                 desc:  _sk.desc,
                 col:   c_yellow
             };
@@ -366,25 +406,25 @@ function hud_draw_explore(_px, _py, _pw, _ph) {
 
         var _hov = point_in_rectangle(_mx, _my, _ex1, _ey1, _ex2, _ey2);
         var _bg  = _hov ? make_color_rgb(56, 44, 30) : make_color_rgb(26, 20, 16);
-        var _brd = (_item != undefined) ? ui_get_rarity_color(_item.rarity) : make_color_rgb(80, 66, 50);
-        if (_hov) _brd = c_yellow;
+        var _ebr = (_item != undefined) ? ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON) : make_color_rgb(80, 66, 50);
+        if (_hov) _ebr = c_yellow;
 
         draw_rectangle_color(_ex1, _ey1, _ex2, _ey2, _bg, _bg, c_black, c_black, false);
-        draw_rectangle_color(_ex1, _ey1, _ex2, _ey2, _brd, _brd, _brd, _brd, true);
+        draw_rectangle_color(_ex1, _ey1, _ex2, _ey2, _ebr, _ebr, _ebr, _ebr, true);
 
         draw_set_valign(fa_middle);
         var _mid = (_ey1 + _ey2) * 0.5;
         if (_item != undefined) {
-            var _ico = _eq_h - 6;
+            var _ico  = _eq_h - 6;
+            var _rcol = ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON);
             draw_sprite_stretched(_item.sprite, 0, _ex1 + 4, _ey1 + 3, _ico, _ico);
-            var _rcol = ui_get_rarity_color(_item.rarity);
             draw_text_color(_ex1 + _ico + 10, _mid, _item.name, _rcol, _rcol, _rcol, _rcol, 1);
 
             if (_hov) {
-                var _st = inv_get_item_stats_line(_item);
                 hover_tooltip = {
-                    title: _item.name + " [" + _def.label + "]",
-                    sub:   _st != "" ? _st : _def.label,
+                    title: _item.name,
+                    sub:   "[" + item_get_type_label(_item) + "]",
+                    stats: inv_get_item_stats_list(_item),
                     desc:  _item.desc + "\n(Clique para desequipar)",
                     col:   _rcol
                 };
@@ -396,7 +436,6 @@ function hud_draw_explore(_px, _py, _pw, _ph) {
         draw_set_valign(fa_top);
     }
 
-    // Botao Inventario fixado na base do Cartao 4
     var _inv_y2 = _iy + _ih - 6;
     if (ui_draw_button(_x4 + 8, _inv_y2 - _btn_h, _x4 + _w4 - 8, _inv_y2, "Inventario [I]", c_dkgray, c_yellow)) {
         hud_change_state(id, HUD_STATE.INVENTORY);
@@ -577,10 +616,8 @@ function hud_draw_inventory(_px, _py, _pw, _ph) {
                 }
             }
 
-            // Tooltip no hover
+            // Tooltip no hover com tipo + status verticais com badges
             if (_hov && _item != undefined && drag_slot == -1 && reading_file == undefined) {
-                var _type_lbl = item_get_type_label(_item);
-                var _stats    = inv_get_item_stats_line(_item);
                 var _can_use  = inv_can_class_use(_item, Obj_Player.stats.class_id);
                 var _cls_line = (_item.type != ITEM_TYPE.FILE)
                     ? ("\nClasses: " + inv_get_classes_label(_item) + (_can_use ? "" : " (Bloqueado)"))
@@ -588,7 +625,8 @@ function hud_draw_inventory(_px, _py, _pw, _ph) {
 
                 hover_tooltip = {
                     title: _item.name,
-                    sub:   "[" + _type_lbl + "]" + (_stats != "" ? "  " + _stats : ""),
+                    sub:   "[" + item_get_type_label(_item) + "]",
+                    stats: inv_get_item_stats_list(_item),
                     desc:  _item.desc + _cls_line,
                     col:   _can_use ? ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON) : c_red
                 };

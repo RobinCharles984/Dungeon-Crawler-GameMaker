@@ -160,3 +160,29 @@ function inv_get_item_stats_line(_item) {
     }
     return _out;
 }
+
+// Retorna array de status do item para exibicao vertical com badges
+function inv_get_item_stats_list(_item) {
+    var _list = [];
+    if (_item == undefined) return _list;
+
+    var _fmt = function(_v, _suf) {
+        return ((_v > 0) ? "+" : "") + string(_v) + _suf;
+    };
+
+    var _atk  = _item[$ "attack"]      ?? 0;
+    var _def  = _item[$ "defense"]     ?? 0;
+    var _mag  = _item[$ "magic"]       ?? 0;
+    var _crit = _item[$ "crit_chance"] ?? 0;
+    var _hp   = _item[$ "hp_rec"]      ?? 0;
+    var _mp   = _item[$ "mp_rec"]      ?? 0;
+
+    if (_atk  != 0) array_push(_list, { stat: STAT_ICON.ATK,  text: _fmt(_atk,  " Attack") });
+    if (_def  != 0) array_push(_list, { stat: STAT_ICON.DEF,  text: _fmt(_def,  " Defesa") });
+    if (_mag  != 0) array_push(_list, { stat: STAT_ICON.MAG,  text: _fmt(_mag,  " Magic") });
+    if (_crit != 0) array_push(_list, { stat: STAT_ICON.CRIT, text: _fmt(_crit, "% Crit") });
+    if (_hp   >  0) array_push(_list, { stat: STAT_ICON.HP,   text: _fmt(_hp,   " Vida") });
+    if (_mp   >  0) array_push(_list, { stat: STAT_ICON.MP,   text: _fmt(_mp,   " Mana") });
+
+    return _list;
+}

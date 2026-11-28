@@ -80,8 +80,57 @@ function ui_draw_bar(_x, _y, _w, _h, _val, _max, _col_top, _col_bot, _label) {
     draw_text_color(_x + 6, _y + 1, _label, c_white, c_white, c_white, c_white, 1);
 }
 
-// Tooltip flutuante com ajuste automatico para nunca cortar na borda da tela
-// _tip = { title, sub, desc, col }
+// Identificadores das badges de atributo (reutilizadas no Explorar, Combate e Inventario)
+enum STAT_ICON {
+    HP,
+    MP,
+    XP,
+    ATK,
+    DEF,
+    MAG,
+    CRIT,
+    CRIT_DMG
+}
+
+// Configuracao visual de cada badge (troque sprite: -1 pelo sprite final quando importar)
+function ui_get_stat_badge_info(_stat) {
+    switch (_stat) {
+        case STAT_ICON.HP:       return { tag: "HP", col: c_red,     sprite: -1 };
+        case STAT_ICON.MP:       return { tag: "MP", col: c_aqua,    sprite: -1 };
+        case STAT_ICON.XP:       return { tag: "XP", col: c_lime,    sprite: -1 };
+        case STAT_ICON.ATK:      return { tag: "AT", col: c_orange,  sprite: -1 };
+        case STAT_ICON.DEF:      return { tag: "DF", col: c_aqua,    sprite: -1 };
+        case STAT_ICON.MAG:      return { tag: "MG", col: c_fuchsia, sprite: -1 };
+        case STAT_ICON.CRIT:     return { tag: "CR", col: c_yellow,  sprite: -1 };
+        case STAT_ICON.CRIT_DMG: return { tag: "CD", col: c_ltgray,  sprite: -1 };
+    }
+    return { tag: "?", col: c_white, sprite: -1 };
+}
+
+// Desenha a badge do atributo e retorna a largura ocupada (mantem alinhamento vertical fixo)
+function ui_draw_stat_badge(_x, _y, _size, _stat) {
+    var _info    = ui_get_stat_badge_info(_stat);
+    var _has_spr = (_info.sprite != -1 && sprite_exists(_info.sprite));
+    var _w       = _has_spr ? _size : max(_size, 22);
+
+    draw_rectangle_color(_x, _y, _x + _w, _y + _size, make_color_rgb(18, 14, 12), make_color_rgb(18, 14, 12), c_black, c_black, false);
+    draw_rectangle_color(_x, _y, _x + _w, _y + _size, _info.col, _info.col, _info.col, _info.col, true);
+
+    if (_has_spr) {
+        draw_sprite_stretched(_info.sprite, 0, _x + 1, _y + 1, _size - 2, _size - 2);
+    } else {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_text_transformed_color(_x + (_w * 0.5), _y + (_size * 0.5), _info.tag, 0.72, 0.72, 0, _info.col, _info.col, _info.col, _info.col, 1);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    }
+
+    return _w;
+}
+
+// Tooltip flutuante com suporte a lista vertical de status com badges
+// _tip = { title, sub, desc, col, stats: [{ stat, text, col }] }
 function ui_draw_tooltip(_tip) {
     if (_tip == undefined) exit;
 
@@ -90,13 +139,17 @@ function ui_draw_tooltip(_tip) {
     var _mx  = device_mouse_x_to_gui(0);
     var _my  = device_mouse_y_to_gui(0);
 
-    var _tw  = 270;
-    var _pad = 10;
+    var _tw      = 275;
+    var _pad     = 10;
     var _has_sub = ((_tip[$ "sub"] ?? "") != "");
-    var _desc_h  = string_height_ext(_tip.desc, 15, _tw - (_pad * 2));
-    var _th      = _pad * 2 + 22 + (_has_sub ? 18 : 0) + _desc_h + 6;
+    var _stats   = _tip[$ "stats"];
+    var _n_stats = is_array(_stats) ? array_length(_stats) : 0;
+    var _row_h   = 20;
 
-    // Posiciona acima do mouse e trava dentro da tela
+    var _desc_h  = string_height_ext(_tip.desc, 15, _tw - (_pad * 2));
+    var _stats_h = (_n_stats > 0) ? (_n_stats * _row_h + 6) : 0;
+    var _th      = (_pad * 2) + 20 + (_has_sub ? 18 : 0) + _stats_h + 8 + _desc_h;
+
     var _tx = clamp(_mx + 14, 8, _sw - _tw - 8);
     var _ty = clamp(_my - _th - 12, 8, _sh - _th - 8);
 
@@ -115,6 +168,23 @@ function ui_draw_tooltip(_tip) {
     if (_has_sub) {
         draw_text_color(_tx + _pad, _cy, _tip.sub, c_aqua, c_aqua, c_aqua, c_aqua, 1);
         _cy += 18;
+    }
+
+    // Lista vertical de bonus do item/equipamento (Badge + "+X Atributo")
+    if (_n_stats > 0) {
+        _cy += 2;
+        for (var i = 0; i < _n_stats; i++) {
+            var _st   = _stats[i];
+            var _bw   = ui_draw_stat_badge(_tx + _pad, _cy, 16, _st.stat);
+            var _scol = _st[$ "col"] ?? ui_get_stat_badge_info(_st.stat).col;
+
+            draw_set_valign(fa_middle);
+            draw_text_color(_tx + _pad + _bw + 6, _cy + 8, _st.text, _scol, _scol, _scol, _scol, 1);
+            draw_set_valign(fa_top);
+
+            _cy += _row_h;
+        }
+        _cy += 4;
     }
 
     draw_line_color(_tx + _pad, _cy, _tx + _tw - _pad, _cy, make_color_rgb(80, 68, 52), make_color_rgb(80, 68, 52));
