@@ -176,6 +176,11 @@ function battle_player_item(_b, _slot_idx) {
         if (state != BATTLE_STATE.PLAYER_TURN || !instance_exists(Obj_HUD)) exit;
         var _item = Obj_HUD.inv_grid[_slot_idx];
         if (_item == undefined) exit;
+		
+		if (!inv_can_class_use(_item, Obj_Player.stats.class_id)) {
+            battle_add_log(id, _item.name + " requer: " + inv_get_classes_label(_item) + "!");
+            exit;
+        }
 
         // UNICA FORMA DE DERROTAR O FAGULHA: Pote de Fume
         if (_item.id == "pot_fume") {

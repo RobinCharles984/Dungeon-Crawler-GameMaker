@@ -441,37 +441,27 @@ function hud_draw_combat(_px, _py, _pw, _ph) {
     ui_draw_bar(_pbx, _in_y + 2,  _pbw, 17, _p.life, _p.life_max, c_red,  c_maroon, "HP " + string(_p.life) + "/" + string(_p.life_max));
     ui_draw_bar(_pbx, _in_y + 23, _pbw, 17, _p.mp,   _p.mp_max,   c_blue, c_navy,   "MP " + string(_p.mp)   + "/" + string(_p.mp_max));
 
-    // Tags de buffs + estados (DoTs) do JOGADOR
-    var _p_tags = "";
-    if (_b.player_defending)      _p_tags += "[DEF] ";
-    if (_b.buff_armor_turns > 0)  _p_tags += "[BLIND:" + string(_b.buff_armor_turns)  + "] ";
-    if (_b.buff_forged_turns > 0) _p_tags += "[FORJ:"  + string(_b.buff_forged_turns) + "] ";
-    _p_tags += status_get_tags_string(_b.player_status);
-    if (_p_tags != "") draw_text_color(_pbx, _in_y + 42, _p_tags, c_aqua, c_aqua, c_aqua, c_aqua, 1);
+    // Badges de estado do Jogador (sem contador visivel; rounds aparecem no hover)
+    hud_draw_status_badges(_pbx, _in_y + 42, _pbw, status_collect_badges(_b, "player"));
 
-    // Cartao do inimigo
+    // Cartao do Inimigo
     var _ex = _in_x + _in_half + 12;
     draw_text_color(_ex, _in_y, _b.enemy_name, _b.is_flame ? c_orange : c_yellow, _b.is_flame ? c_orange : c_yellow, _b.is_flame ? c_orange : c_yellow, _b.is_flame ? c_orange : c_yellow, 1);
 
     var _hp_lbl = _b.is_flame ? "HP: ??? (IMORTAL)" : ("HP " + string(_b.enemy_hp) + "/" + string(_b.enemy_hp_max));
     ui_draw_bar(_ex, _in_y + 20, _in_half, 16, _b.enemy_hp, _b.enemy_hp_max, c_red, c_maroon, _hp_lbl);
 
-    // Mostra MP do O de Ontem
-    var _e_tag_y = _in_y + 40;
+    // Mostra MP do O de Ontem e posiciona os badges abaixo
+    var _e_tag_y = _in_y + 42;
     if (_b.is_yesterday && _b.enemy_mp_max > 0) {
         ui_draw_bar(_ex, _in_y + 38, _in_half, 14, _b.enemy_mp, _b.enemy_mp_max, c_blue, c_navy, "MP " + string(_b.enemy_mp) + "/" + string(_b.enemy_mp_max));
-        _e_tag_y = _in_y + 54;
+        _e_tag_y = _in_y + 55;
     }
 
-    var _e_tags = "";
-    if (_b.enemy_defending)             _e_tags += "[GUARDA] ";
-    if (_b.enemy_buff_armor_turns > 0)  _e_tags += "[BLIND:" + string(_b.enemy_buff_armor_turns)  + "] ";
-    if (_b.enemy_buff_forged_turns > 0) _e_tags += "[FORJ:"  + string(_b.enemy_buff_forged_turns) + "] ";
-    _e_tags += status_get_tags_string(_b.enemy_status);
-    if (_e_tags != "") draw_text_color(_ex, _e_tag_y, _e_tags, c_orange, c_orange, c_orange, c_orange, 1);
+    hud_draw_status_badges(_ex, _e_tag_y, _in_half, status_collect_badges(_b, "enemy"));
 
-    // Area de acoes
-    var _act_top = _in_y + 60;
+    // Area de acoes (da folga extra quando o O de Ontem exibe barra de MP)
+    var _act_top = (_b.is_yesterday && _b.enemy_mp_max > 0) ? (_in_y + 75) : (_in_y + 64);
 
     if (_b.state == BATTLE_STATE.VICTORY) {
         if (ui_draw_button(_in_x, _act_top + 10, _in_x + _in_w, _act_top + 52, "CONCLUIR BATALHA", c_dkgray, c_lime)) {
@@ -569,26 +559,38 @@ function hud_draw_inventory(_px, _py, _pw, _ph) {
 
             // Desenha o item centralizado na celula + indicador de raridade
             if (_item != undefined && drag_slot != _idx) {
-                var _cw   = _rc.x2 - _rc.x1;
-                var _ch   = _rc.y2 - _rc.y1;
-                var _sz   = min(_cw, _ch) - 6;
-                var _ix   = _rc.x1 + (_cw - _sz) * 0.5;
-                var _iy   = _rc.y1 + (_ch - _sz) * 0.5;
-                var _rcol = ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON);
+                var _cw      = _rc.x2 - _rc.x1, _ch = _rc.y2 - _rc.y1;
+                var _sz      = min(_cw, _ch) - 6;
+                var _rcol    = ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON);
+                var _can_use = inv_can_class_use(_item, Obj_Player.stats.class_id);
 
-                draw_sprite_stretched(_item.sprite, 0, _ix, _iy, _sz, _sz);
-                // Pequeno marcador de raridade no canto da celula
+                // Tinge de vermelho escuro itens bloqueados para a classe atual
+                var _tint  = _can_use ? c_white : make_color_rgb(180, 70, 70);
+                var _alpha = _can_use ? 1.0 : 0.65;
+
+                draw_sprite_stretched_ext(_item.sprite, 0, _rc.x1 + (_cw - _sz) * 0.5, _rc.y1 + (_ch - _sz) * 0.5, _sz, _sz, _tint, _alpha);
                 draw_rectangle_color(_rc.x1 + 2, _rc.y1 + 2, _rc.x1 + 7, _rc.y1 + 7, _rcol, _rcol, _rcol, _rcol, false);
+
+                // Marca discreta "X" no canto inferior direito se bloqueado
+                if (!_can_use) {
+                    draw_text_color(_rc.x2 - 12, _rc.y2 - 16, "X", c_red, c_red, c_red, c_red, 1);
+                }
             }
 
             // Tooltip no hover
-            if (_hov && _item != undefined && drag_slot == -1) {
-                var _rcol = ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON);
+            if (_hov && _item != undefined && drag_slot == -1 && reading_file == undefined) {
+                var _type_lbl = item_get_type_label(_item);
+                var _stats    = inv_get_item_stats_line(_item);
+                var _can_use  = inv_can_class_use(_item, Obj_Player.stats.class_id);
+                var _cls_line = (_item.type != ITEM_TYPE.FILE)
+                    ? ("\nClasses: " + inv_get_classes_label(_item) + (_can_use ? "" : " (Bloqueado)"))
+                    : "";
+
                 hover_tooltip = {
                     title: _item.name,
-                    sub:   inv_get_item_stats_line(_item),
-                    desc:  _item.desc,
-                    col:   _rcol
+                    sub:   "[" + _type_lbl + "]" + (_stats != "" ? "  " + _stats : ""),
+                    desc:  _item.desc + _cls_line,
+                    col:   _can_use ? ui_get_rarity_color(_item[$ "rarity"] ?? RARITY.COMMON) : c_red
                 };
             }
 
@@ -615,20 +617,28 @@ function hud_draw_inventory(_px, _py, _pw, _ph) {
 
         ui_draw_card(_mx1, _my1, _mx1 + _mw, _my1 + _mh, _sel.name, ui_get_rarity_color(_sel[$ "rarity"] ?? RARITY.COMMON));
 
+        var _can_use  = inv_can_class_use(_sel, Obj_Player.stats.class_id);
         var _is_equip = (_sel.type == ITEM_TYPE.WEAPON || _sel.type == ITEM_TYPE.EQUIPMENT);
         var _is_file  = (_sel.type == ITEM_TYPE.FILE);
-        var _lbl      = _is_equip ? "Equipar" : (_is_file ? "Ler" : "Usar");
+        var _is_key   = (_sel.type == ITEM_TYPE.CONSUMABLE && (_sel[$ "key_type"] ?? KEY_TYPE.NONE) != KEY_TYPE.NONE);
 
-        if (ui_draw_button(_mx1 + 10, _my1 + 34, _mx1 + 115, _my1 + 64, _lbl, c_dkgray, c_yellow)) {
-            if (_is_file) {
-                reading_file = _sel;
+        var _lbl     = !_can_use ? "Bloqueado" : (_is_equip ? "Equipar" : (_is_file ? "Ler Arquivo" : (_is_key ? "Chave" : "Usar")));
+        var _btn_col = (!_can_use || _is_key) ? c_gray : c_yellow;
+
+        if (ui_draw_button(_mx1 + 10, _my1 + 36, _mx1 + 125, _my1 + 66, _lbl, c_dkgray, _btn_col)) {
+            if (!_can_use) {
+                hud_add_toast("Exclusivo para: " + inv_get_classes_label(_sel), c_red);
+            } else if (_is_file) {
+                item_open_file(id, _sel);
             } else if (_is_equip) {
                 inv_equip_from_slot(id, selected_slot);
-            } else if (return_state == HUD_STATE.COMBAT && instance_exists(Obj_Battle)) {
-                battle_player_item(Obj_Battle, selected_slot);
-                hud_change_state(id, HUD_STATE.COMBAT);
-            } else {
-                inv_use_item_explore(id, selected_slot);
+            } else if (!_is_key) {
+                if (return_state == HUD_STATE.COMBAT && instance_exists(Obj_Battle)) {
+                    battle_player_item(Obj_Battle, selected_slot);
+                    hud_change_state(id, HUD_STATE.COMBAT);
+                } else {
+                    inv_use_item_explore(id, selected_slot);
+                }
             }
             show_item_options = false;
         }
@@ -779,4 +789,62 @@ function hud_draw_toasts(_lay) {
         draw_text_color(_tx + 10, _y + 5, _m.text, _m.col, _m.col, _m.col, _m.col, _a);
     }
     draw_set_alpha(1.0);
+}
+
+// Renderiza os estados ativos lado a lado (sprite se existir, senao etiqueta limpa sem numero de turnos)
+function hud_draw_status_badges(_x, _y, _max_w, _badges) {
+    var _n = array_length(_badges);
+    if (_n == 0) exit;
+
+    var _mx    = device_mouse_x_to_gui(0);
+    var _my    = device_mouse_y_to_gui(0);
+    var _cur_x = _x;
+    var _cur_y = _y;
+    var _h     = 17;
+    var _gap   = 4;
+
+    for (var i = 0; i < _n; i++) {
+        var _st      = _badges[i];
+        var _has_spr = (_st.sprite != -1 && sprite_exists(_st.sprite));
+        var _w       = _has_spr ? _h : (string_width(_st.label) + 10);
+
+        // Quebra de linha automatica se houver muitos estados ao mesmo tempo
+        if (_cur_x > _x && (_cur_x + _w) > (_x + _max_w)) {
+            _cur_x  = _x;
+            _cur_y += _h + 3;
+        }
+
+        var _x2  = _cur_x + _w;
+        var _y2  = _cur_y + _h;
+        var _hov = point_in_rectangle(_mx, _my, _cur_x, _cur_y, _x2, _y2);
+        var _brd = _hov ? c_white : _st.col;
+
+        // Fundo escuro + borda colorida do estado
+        draw_set_alpha(_hov ? 0.95 : 0.80);
+        draw_rectangle_color(_cur_x, _cur_y, _x2, _y2, make_color_rgb(18, 14, 12), make_color_rgb(18, 14, 12), c_black, c_black, false);
+        draw_set_alpha(1.0);
+        draw_rectangle_color(_cur_x, _cur_y, _x2, _y2, _brd, _brd, _brd, _brd, true);
+
+        if (_has_spr) {
+            draw_sprite_stretched(_st.sprite, 0, _cur_x + 1, _cur_y + 1, _h - 2, _h - 2);
+        } else {
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            draw_text_color((_cur_x + _x2) * 0.5, (_cur_y + _y2) * 0.5, _st.label, _st.col, _st.col, _st.col, _st.col, 1);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
+        }
+
+        // Hover mostra a quantidade de rounds e a explicacao do estado
+        if (_hov) {
+            hover_tooltip = {
+                title: _st.title,
+                sub:   _st.sub,
+                desc:  _st.desc,
+                col:   _st.col
+            };
+        }
+
+        _cur_x += _w + _gap;
+    }
 }

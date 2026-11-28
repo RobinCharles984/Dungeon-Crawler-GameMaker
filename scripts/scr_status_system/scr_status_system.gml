@@ -48,16 +48,51 @@ function status_default_damage(_status, _hp_max) {
     }
 }
 
-// Metadados visuais (rotulo, tag curta da HUD e cor)
+// Metadados visuais de cada estado (troque sprite: -1 pelo sprite real quando criar)
 function status_get_info(_status) {
     switch (_status) {
-        case STATUS.BURN:        return { name: "Incendio",    tag: "INC",  col: c_orange };
-        case STATUS.FROZEN:      return { name: "Congelado",   tag: "CONG", col: c_aqua };
-        case STATUS.STUN:        return { name: "Nocauteado",  tag: "NOC",  col: c_yellow };
-        case STATUS.BLEED:       return { name: "Sangramento", tag: "SANG", col: c_red };
-        case STATUS.DISORIENTED: return { name: "Desnorteado", tag: "DESN", col: c_fuchsia };
+        case STATUS.BURN:
+            return {
+                name:   "Incendio",
+                tag:    "Incendio",
+                col:    c_orange,
+                sprite: -1,
+                desc:   "Causa alto dano de fogo no final de cada round."
+            };
+        case STATUS.FROZEN:
+            return {
+                name:   "Congelado",
+                tag:    "Congelado",
+                col:    c_aqua,
+                sprite: -1,
+                desc:   "Causa dano de gelo sempre que o alvo realizar uma acao."
+            };
+        case STATUS.STUN:
+            return {
+                name:   "Nocauteado",
+                tag:    "Nocauteado",
+                col:    c_yellow,
+                sprite: -1,
+                desc:   "Impede o alvo de agir durante os rounds ativos."
+            };
+        case STATUS.BLEED:
+            return {
+                name:   "Sangramento",
+                tag:    "Sangramento",
+                col:    c_red,
+                sprite: -1,
+                desc:   "Causa dano continuo de sangramento no final de cada round."
+            };
+        case STATUS.DISORIENTED:
+            return {
+                name:   "Desnorteado",
+                tag:    "Desnorteado",
+                col:    c_fuchsia,
+                sprite: -1,
+                desc:   "Aumenta em +" + string(BATTLE_DISORIENTED_MISS_BONUS) + "% a chance de errar golpes."
+            };
     }
-    return { name: "Estado", tag: "EST", col: c_white };
+    return { name: "Estado", tag: "Estado", col: c_white, sprite: -1, desc: "" };
 }
 
 // Aplica um estado em "player" ou "enemy" (se ja ativo, preserva maior duracao/dano)
@@ -174,14 +209,84 @@ function status_process_round_end(_b) {
     return false;
 }
 
-// Monta a string de tags para exibir na HUD (ex: "[INC:2] [SANG:4] ")
-function status_get_tags_string(_container) {
-    var _out = "";
-    for (var i = 0; i < STATUS.COUNT; i++) {
-        if (_container[i].turns > 0) {
-            var _inf = status_get_info(i);
-            _out += "[" + _inf.tag + ":" + string(_container[i].turns) + "] ";
+// Monta a lista de badges ativos de "player" ou "enemy" para a HUD (buffs + estados)
+function status_collect_badges(_b, _side) {
+    var _list = [];
+    var _fmt_rounds = function(_n) {
+        return (_n == 1) ? "Resta 1 round" : ("Restam " + string(_n) + " rounds");
+    };
+
+    // 1. Buffs e postura do lado selecionado
+    if (_side == "player") {
+        if (_b.player_defending) {
+            array_push(_list, {
+                label: "Defesa", title: "Defesa", sub: "Ativo neste round",
+                desc: "Reduz pela metade o dano recebido ate o fim do round.",
+                col: c_aqua, sprite: -1
+            });
+        }
+        if (_b.buff_armor_turns > 0) {
+            array_push(_list, {
+                label: "Blindagem", title: "Blindagem", sub: _fmt_rounds(_b.buff_armor_turns),
+                desc: "Duplica a Defesa atual do usuario.",
+                col: c_aqua, sprite: -1
+            });
+        }
+        if (_b.buff_forged_turns > 0) {
+            array_push(_list, {
+                label: "Forjado", title: "Forjado", sub: _fmt_rounds(_b.buff_forged_turns),
+                desc: "Aumenta o Ataque em 1.15x.",
+                col: c_orange, sprite: -1
+            });
+        }
+    } else {
+        if (_b.enemy_defending) {
+            array_push(_list, {
+                label: "Guarda", title: "Guarda", sub: "Ativo neste round",
+                desc: "Reduz pela metade o dano recebido ate o fim do round.",
+                col: c_ltgray, sprite: -1
+            });
+        }
+        if (_b.enemy_buff_armor_turns > 0) {
+            array_push(_list, {
+                label: "Blindagem", title: "Blindagem", sub: _fmt_rounds(_b.enemy_buff_armor_turns),
+                desc: "Duplica a Defesa atual do inimigo.",
+                col: c_aqua, sprite: -1
+            });
+        }
+        if (_b.enemy_buff_forged_turns > 0) {
+            array_push(_list, {
+                label: "Forjado", title: "Forjado", sub: _fmt_rounds(_b.enemy_buff_forged_turns),
+                desc: "Aumenta o Ataque do inimigo em 1.15x.",
+                col: c_orange, sprite: -1
+            });
         }
     }
-    return _out;
+
+    // 2. Estados (DoTs / Debuffs) ativos
+    var _cont = (_side == "player") ? _b.player_status : _b.enemy_status;
+    for (var i = 0; i < STATUS.COUNT; i++) {
+        var _st = _cont[i];
+        if (_st.turns <= 0) continue;
+
+        var _inf = status_get_info(i);
+        var _sub = _fmt_rounds(_st.turns);
+
+        if (i == STATUS.BURN || i == STATUS.BLEED) {
+            _sub += " | -" + string(max(1, _st.dmg)) + " HP/round";
+        } else if (i == STATUS.FROZEN) {
+            _sub += " | -" + string(max(1, _st.dmg)) + " HP/acao";
+        }
+
+        array_push(_list, {
+            label:  _inf.tag,
+            title:  _inf.name,
+            sub:    _sub,
+            desc:   _inf.desc,
+            col:    _inf.col,
+            sprite: _inf.sprite
+        });
+    }
+
+    return _list;
 }

@@ -25,16 +25,30 @@ enum KEY_TYPE {
 }
 
 // Construtores
-function item_consumable(_id, _name, _desc, _rarity, _hp, _mp, _key_type, _sprite) {
-    return { id: _id, type: ITEM_TYPE.CONSUMABLE, name: _name, desc: _desc, rarity: _rarity, hp_rec: _hp, mp_rec: _mp, key_type: _key_type, sprite: _sprite };
+function item_consumable(_id, _name, _desc, _rarity, _hp, _mp, _key_type, _sprite, _allowed_classes = undefined) {
+    return {
+        id: _id, type: ITEM_TYPE.CONSUMABLE, name: _name, desc: _desc,
+        rarity: _rarity, hp_rec: _hp, mp_rec: _mp, key_type: _key_type,
+        sprite: _sprite, allowed_classes: _allowed_classes
+    };
 }
 
-function item_weapon(_id, _name, _desc, _rarity, _atk, _mag, _def, _crit, _special, _sprite) {
-    return { id: _id, type: ITEM_TYPE.WEAPON, name: _name, desc: _desc, rarity: _rarity, attack: _atk, magic: _mag, defense: _def, crit_chance: _crit, special_effect: _special, sprite: _sprite };
+function item_weapon(_id, _name, _desc, _rarity, _atk, _mag, _def, _crit, _special, _sprite, _allowed_classes = undefined) {
+    return {
+        id: _id, type: ITEM_TYPE.WEAPON, name: _name, desc: _desc,
+        rarity: _rarity, attack: _atk, magic: _mag, defense: _def,
+        crit_chance: _crit, special_effect: _special,
+        sprite: _sprite, allowed_classes: _allowed_classes
+    };
 }
 
-function item_equip(_id, _name, _desc, _rarity, _equip_type, _def, _mag, _atk, _sprite) {
-    return { id: _id, type: ITEM_TYPE.EQUIPMENT, equip_type: _equip_type, name: _name, desc: _desc, rarity: _rarity, defense: _def, magic: _mag, attack: _atk, sprite: _sprite };
+function item_equip(_id, _name, _desc, _rarity, _equip_type, _def, _mag, _atk, _sprite, _allowed_classes = undefined) {
+    return {
+        id: _id, type: ITEM_TYPE.EQUIPMENT, equip_type: _equip_type,
+        name: _name, desc: _desc, rarity: _rarity,
+        defense: _def, magic: _mag, attack: _atk,
+        sprite: _sprite, allowed_classes: _allowed_classes
+    };
 }
 
 function item_file(_id, _name, _desc, _content, _sprite) {
@@ -70,8 +84,8 @@ function init_items() {
     global.items[$ "armor_leather"]   = item_equip("armor_leather", "Couraça de Couro", "Proteção leve.", RARITY.COMMON, EQUIP_TYPE.ARMOR, 3, 0, 0, Spr_Player);
 
     // 7. Equipamentos Especiais (equip_special)
-    global.items[$ "staff_mantra"]    = item_weapon("staff_mantra", "Cajado do Mantra", "Corta custo de MP.", RARITY.SPECIAL, 2, 14, 0, 15, "mp_cut", Spr_Player);
-    global.items[$ "ring_crit"]       = item_equip("ring_crit", "Anel do Garrador", "Aumenta chance de crítico.", RARITY.RARE, EQUIP_TYPE.ACCESSORY, 0, 0, 3, Spr_Player);
+    global.items[$ "staff_mantra"]    = item_weapon("staff_mantra", "Cajado do Mantra", "Corta custo de MP.", RARITY.SPECIAL, 2, 14, 0, 15, "mp_cut", Spr_Player, [CLASS.AGRESSIVO, CLASS.LANCADOR]);
+    global.items[$ "ring_crit"]       = item_equip("ring_crit", "Anel do Garrador", "Aumenta chance de crítico.", RARITY.RARE, EQUIP_TYPE.ACCESSORY, 0, 0, 3, Spr_Player, [CLASS.AGRESSIVO, CLASS.LANCADOR]);
 	
 	// 8. Consumíveis Especiais (cons_special)
 	global.items[$ "pot_fume"] = item_consumable("pot_fume", "Pote de Fume", "Abafa chamas impossiveis. Unica forma de derrotar o Fagulha.", RARITY.SPECIAL, 0, 0, KEY_TYPE.NONE, Spr_Player);

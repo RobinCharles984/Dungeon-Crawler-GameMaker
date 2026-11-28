@@ -1,27 +1,67 @@
-// Movimento com passo configuravel e colisao com margem (Contexto: Obj_Player)
+// Zera o temporizador de passo continuo (Contexto: Obj_Player)
+function player_reset_move_hold() {
+    move_hold_dir     = 0;
+    move_hold_timer   = 0;
+    move_is_repeating = false;
+}
+
+// Movimento com toque simples + passo continuo apos 0.75s (Contexto: Obj_Player)
 function player_handle_movement() {
     if (!instance_exists(Obj_Builder)) exit;
 
+    var _dt = min(delta_time / 1000000, 0.05);
     var _cw = Obj_Builder.cell_width, _ch = Obj_Builder.cell_height;
     var _gw = ds_grid_width(Obj_Builder.grid), _gh = ds_grid_height(Obj_Builder.grid);
 
-    var _step_size = 32; // Tamanho do passo em px (64 = 1 bloco, 32 = meio bloco, 16 = 1/4)
-    var _margin    = 12; // Folga das paredes/quinas para evitar clipping da camera
+    var _step_size = 32;
+    var _margin    = 12;
 
-    var _up    = keyboard_check_pressed(vk_up)    || keyboard_check_pressed(ord("W"));
-    var _down  = keyboard_check_pressed(vk_down)  || keyboard_check_pressed(ord("S"));
+    // Rotacao permanece por toque simples
     var _left  = keyboard_check_pressed(vk_left)  || keyboard_check_pressed(ord("A"));
     var _right = keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D"));
-
     if (_left)  target_dir -= 90;
     if (_right) target_dir += 90;
 
-    var _move_sign = _up - _down;
+    // Captura toque inicial e estado de tecla segurada
+    var _up_press   = keyboard_check_pressed(vk_up)   || keyboard_check_pressed(ord("W"));
+    var _down_press = keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"));
+    var _up_held    = keyboard_check(vk_up)           || keyboard_check(ord("W"));
+    var _down_held  = keyboard_check(vk_down)         || keyboard_check(ord("S"));
+
+    var _press_sign = _up_press - _down_press;
+    var _hold_sign  = _up_held  - _down_held;
+    var _move_sign  = 0;
+
+    if (_press_sign != 0) {
+        // 1. Primeiro passo imediato no clique e inicia contagem do hold
+        _move_sign        = _press_sign;
+        move_hold_dir     = _press_sign;
+        move_hold_timer   = 0;
+        move_is_repeating = false;
+    } else if (_hold_sign != 0 && _hold_sign == move_hold_dir) {
+        // 2. Continua segurando a mesma direcao
+        move_hold_timer += _dt;
+
+        if (!move_is_repeating) {
+            if (move_hold_timer >= move_hold_delay) {
+                move_is_repeating = true;
+                move_hold_timer   = 0;
+                _move_sign        = _hold_sign;
+            }
+        } else if (move_hold_timer >= move_repeat_rate) {
+            move_hold_timer -= move_repeat_rate;
+            _move_sign       = _hold_sign;
+        }
+    } else {
+        // 3. Soltou a tecla ou apertou frente+tras juntos
+        player_reset_move_hold();
+    }
+
+    // Aplica deslocamento com checagem de colisao nos 4 cantos
     if (_move_sign != 0) {
         var _nx = target_x + round(lengthdir_x(_step_size * _move_sign, target_dir));
         var _ny = target_y + round(lengthdir_y(_step_size * _move_sign, target_dir));
 
-        // Checa os 4 cantos ao redor do destino para impedir clipping em paredes e quinas
         var _c1x = floor((_nx - _margin) / _cw), _c1y = floor((_ny - _margin) / _ch);
         var _c2x = floor((_nx + _margin) / _cw), _c2y = floor((_ny + _margin) / _ch);
 

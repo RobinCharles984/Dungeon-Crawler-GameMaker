@@ -26,3 +26,10 @@ flee_target_x = x;
 flee_target_y = y;
 flee_speed    = 4;
 global.show_minimap = false;
+
+// Controle de passo continuo ao segurar a tecla
+move_hold_dir     = 0;     // Direcao segurada (1 = frente, -1 = tras, 0 = nenhuma)
+move_hold_timer   = 0;     // Cronometro em segundos
+move_is_repeating = false; // Indica se ja passou do delay inicial
+move_hold_delay   = 0.75;  // Tempo segurando ate comecar a andar sozinho (s)
+move_repeat_rate  = 0.22;  // Ritmo entre cada passo automatico (s)
