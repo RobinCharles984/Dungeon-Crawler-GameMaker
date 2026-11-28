@@ -90,6 +90,7 @@
     {"id":{"name":"scr_props_data","path":"scripts/scr_props_data/scr_props_data.yy",},},
     {"id":{"name":"scr_props_system","path":"scripts/scr_props_system/scr_props_system.yy",},},
     {"id":{"name":"scr_status_system","path":"scripts/scr_status_system/scr_status_system.yy",},},
+    {"id":{"name":"scr_status_vfx","path":"scripts/scr_status_vfx/scr_status_vfx.yy",},},
     {"id":{"name":"scr_ui_helpers","path":"scripts/scr_ui_helpers/scr_ui_helpers.yy",},},
     {"id":{"name":"scr_yesterday_system","path":"scripts/scr_yesterday_system/scr_yesterday_system.yy",},},
     {"id":{"name":"Spr_Battle_Background","path":"sprites/Spr_Battle_Background/Spr_Battle_Background.yy",},},

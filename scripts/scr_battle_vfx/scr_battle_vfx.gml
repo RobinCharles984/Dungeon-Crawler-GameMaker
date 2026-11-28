@@ -4,6 +4,7 @@ function battle_vfx_init() {
     vfx_player_flash = 0;  // Tempo restante do piscar de dano do jogador (s)
     vfx_shake_timer  = 0;  // Tempo restante do tremor da UI (s)
     vfx_shake_mag    = 0;  // Intensidade do tremor em pixels
+	status_vfx_init();
 }
 
 // Dispara flash vermelho + tremor quando o jogador leva dano
@@ -37,6 +38,7 @@ function battle_vfx_spawn_text(_b, _text, _col, _target = "enemy", _is_crit = fa
 
 // Atualiza todos os VFX de combate (chamado no battle_step)
 function battle_vfx_step(_b, _dt) {
+	status_vfx_step(_b, _dt);
     with (_b) {
         if (vfx_player_flash > 0) vfx_player_flash = max(0, vfx_player_flash - _dt);
         if (vfx_shake_timer  > 0) vfx_shake_timer  = max(0, vfx_shake_timer  - _dt);

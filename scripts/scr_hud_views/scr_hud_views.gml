@@ -140,7 +140,12 @@ function hud_draw_gui() {
     var _shk   = (hud_state == HUD_STATE.COMBAT && instance_exists(Obj_Battle))
         ? battle_vfx_get_shake(Obj_Battle)
         : { x: 0, y: 0 };
-
+	
+	// Efeitos de estado sobre a cena 3D (Desnorteado, Nocauteado, Congelado, Incendio)
+    if (instance_exists(Obj_Battle)) {
+        status_vfx_draw_world(Obj_Battle);
+    }
+	
     hud_draw_side_buttons(_lay, _cur_y);
 
     if (!is_animating) {
@@ -181,6 +186,12 @@ function hud_draw_gui() {
     // Tooltip sempre por cima de todo o HUD
 	hud_draw_prop_prompt(_lay);
     hud_draw_toasts(_lay);
+	
+	// Vinheta de Sangramento em volta da tela
+    if (instance_exists(Obj_Battle)) {
+        status_vfx_draw_overlay(Obj_Battle);
+    }
+	
     ui_draw_tooltip(hover_tooltip);
     ui_draw_brightness_overlay();
 }

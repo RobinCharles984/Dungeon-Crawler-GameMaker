@@ -296,6 +296,12 @@ function battle_enemy_roll_statuses(_b) {
 function battle_step(_b) {
     var _dt = min(delta_time / 1000000, 0.05);
     battle_vfx_step(_b, _dt);
+	
+	if (keyboard_check_pressed(ord("1"))) status_apply(id, "player", STATUS.BLEED, 3);
+	if (keyboard_check_pressed(ord("2"))) status_apply(id, "player", STATUS.BURN, 3);
+	if (keyboard_check_pressed(ord("3"))) status_apply(id, "player", STATUS.DISORIENTED, 3);
+	if (keyboard_check_pressed(ord("4"))) status_apply(id, "player", STATUS.FROZEN, 3);
+	if (keyboard_check_pressed(ord("5"))) status_apply(id, "player", STATUS.STUN, 3);
 
     with (_b) {
         switch (state) {
